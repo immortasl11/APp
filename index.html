@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<meta name="theme-color" content="#0d0d0d"/>
+<link rel="manifest" href="/App/manifest.json"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>LiftRank</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0d0d0d;--bg2:#161616;--bg3:#1e1e1e;--bg4:#242424;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#f0f0f0;--text2:#999;--text3:#555;
+  --accent:#e8ff47;--adim:rgba(232,255,71,0.10);
+  --green:#44cc88;--red:#ff4444;--gold:#ffc844;--blue:#4d9fff;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{height:100dvh;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden;}
+#root{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative;}
+.screen{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:0 14px 140px;}
+.screen.active{display:flex;}
+
+/* TOPBAR */
+.topbar{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;background:var(--bg);}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;color:var(--accent);}
+#workout-badge{display:none;align-items:center;gap:7px;background:var(--adim);border:1px solid rgba(232,255,71,0.2);border-radius:20px;padding:4px 12px;cursor:pointer;}
+#workout-badge.on{display:flex;}
+.wb-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.4s infinite;}
+@keyframes blink{50%{opacity:0.3;}}
+
+/* REST BAR */
+#rest-bar{
+  position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(150%);
+  width:calc(100% - 28px);max-width:452px;background:var(--bg2);border:1px solid var(--border2);
+  border-radius:14px;padding:12px;z-index:200;transition:transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+#rest-bar.open{transform:translateX(-50%) translateY(0);}
+.rb-track{height:6px;background:var(--bg4);border-radius:3px;margin:8px 0;overflow:hidden;}
+.rb-fill{height:100%;background:var(--accent);width:100%;transition:width 0.5s linear;}
+.rb-time{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--accent);text-align:right;}
+
+/* COMPONENTS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;}
+.ctitle{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;}
+label{font-size:11px;color:var(--text3);display:block;margin-bottom:4px;margin-top:8px;}
+input,select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:10px;outline:none;font-family:inherit;}
+.btn{width:100%;padding:13px;border-radius:10px;font-weight:600;cursor:pointer;border:none;transition:0.2s;text-align:center;}
+.btn:active{transform:scale(0.97);}
+.ba{background:var(--accent);color:#000;}
+.bg{background:var(--bg3);color:var(--text2);}
+.bd{background:transparent;border:1px solid rgba(255,68,68,0.3);color:var(--red);}
+.btn-sm{padding:6px 12px; font-size:12px; width:auto;}
+
+/* WORKOUT UI */
+.wh{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:10;}
+.wh-time{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--accent);}
+.ex-block{background:var(--bg2);border-radius:14px;margin-bottom:12px;border:1px solid var(--border);overflow:hidden;}
+.ex-head{padding:10px 14px;background:rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px;}
+.srow{display:grid;grid-template-columns:30px 1fr 1fr 70px 30px;gap:8px;padding:8px 14px;align-items:start;border-top:1px solid var(--border);}
+.srow.done{opacity:0.35;}
+.snum{font-family:'Bebas Neue',sans-serif;color:var(--text3);text-align:center;padding-top:10px;}
+.sinp-wrap{display:flex;flex-direction:column;gap:3px;}
+.sinp{padding:8px 4px;font-size:14px;text-align:center;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;color:var(--text);}
+.s-prev-hint{font-size:9px;color:var(--gold);text-align:center;height:12px;}
+
+/* NAV */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);display:flex;flex-direction:column;border-top:1px solid var(--border);z-index:100;padding-bottom:max(env(safe-area-inset-bottom, 0px), 20px);}
+.bnav-inner{display:flex;width:100%;}
+.nb{flex:1;padding:15px 0;text-align:center;color:var(--text3);cursor:pointer;font-size:10px;text-transform:uppercase;font-weight:700; transition: color 0.2s;}
+.nb.active{color:var(--accent);}
+
+/* MODALS */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);z-index:400;display:none;flex-direction:column;padding:20px 14px;overflow-y:auto;}
+.modal-overlay.active{display:flex;}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#000;padding:8px 20px;border-radius:20px;font-size:13px;font-weight:700;z-index:1000;display:none;white-space:nowrap;}
+
+/* EX SELECTOR */
+#modal-ex-select { padding: 0; z-index: 500; }
+.ex-select-header { padding:15px; background:var(--bg2); border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:center; position:sticky; top:0; z-index:10; }
+.ex-search-inp { flex:1; margin:0; font-size:14px; padding:8px 12px; background:var(--bg3); border-radius:8px; color:var(--text); border:1px solid var(--border); outline:none; }
+.equip-tag { font-size:9px; background:rgba(255,255,255,0.1); padding:3px 6px; border-radius:4px; display:inline-block; margin-top:4px; color:var(--text2); }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="toast"></div>
+
+  <!-- REST BAR -->
+  <div id="rest-bar">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span id="rb-label" style="font-size:11px;color:var(--text2);">Przerwa</span>
+      <div class="rb-time" id="rb-time">00:00</div>
+    </div>
+    <div class="rb-track"><div class="rb-fill" id="rb-fill"></div></div>
+    <div style="display:flex; gap:8px; margin-top:5px;">
+      <button class="btn bg btn-sm" style="flex:1" onclick="adjRest(-15)">-15s</button>
+      <button class="btn bg btn-sm" style="flex:1" onclick="adjRest(15)">+15s</button>
+      <button class="btn bd btn-sm" style="flex:1" onclick="skipRest()">Zakończ</button>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div class="screen active" id="s-login">
+    <div style="text-align:center;padding:40px 0;">
+      <h1 style="font-family:'Bebas Neue';font-size:50px;color:var(--accent);">LiftRank</h1>
+    </div>
+    <div class="card">
+      <div class="ctitle">Profil użytkownika</div>
+      <label>Imię / Nick</label><input id="l-name" type="text" placeholder="np. Tomek"/>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label>Masa (kg)</label><input id="l-bw" type="number" min="0" step="any" value="80" onkeydown="if(['-','e','E','+'].includes(event.key)) event.preventDefault();" oninput="if(this.value<0)this.value=Math.abs(this.value);"/></div>
+        <div><label>Wzrost (cm)</label><input id="l-h" type="number" min="0" step="any" value="180" onkeydown="if(['-','e','E','+'].includes(event.key)) event.preventDefault();" oninput="if(this.value<0)this.value=Math.abs(this.value);"/></div>
+      </div>
+      <button class="btn ba" style="margin-top:20px;" onclick="doLogin()">Zaczynamy</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="screen" id="s-main">
+    <div class="topbar">
+      <div class="logo">LiftRank</div>
+      <div id="workout-badge" onclick="goTab('log')">
+        <div class="wb-dot"></div>
+        <div id="wb-time-badge" style="font-family:'Bebas Neue';color:var(--accent);font-size:18px;">00:00</div>
+      </div>
+    </div>
+
+    <!-- TAB: TRENING -->
+    <div id="tab-log">
+      <div id="view-start">
+        <div style="text-align:center; margin-bottom:15px; color:var(--text2); font-size:12px;">
+            Dzisiaj jest: <b style="color:var(--accent);" id="today-date-text"></b>
+        </div>
+        
+        <button class="btn ba" onclick="startWorkout()" style="font-family:'Bebas Neue';font-size:20px;padding:15px;margin-bottom:20px;">+ Szybki Trening (Pusty)</button>
+        
+        <div class="ctitle">Mój Plan Tygodniowy</div>
+        <div id="list-plans"></div>
+        <button class="btn bg" onclick="showPlanEditor()">+ Stwórz / Edytuj Plan na Tydzień</button>
+
+        <div class="ctitle" style="margin-top:25px;">Zapisane Rutyny</div>
+        <div id="list-routines"></div>
+        <button class="btn bg" onclick="showRoutineEditor()">+ Stwórz nową Rutynę</button>
+      </div>
+
+      <!-- AKTYWNY TRENING -->
+      <div id="view-workout" style="display:none;">
+        <div class="wh">
+          <div class="wh-time" id="wh-timer">00:00</div>
+          <button class="btn bd btn-sm" onclick="confirmFinish()">Zakończ Trening</button>
+        </div>
+        <div id="workout-content"></div>
+        <div class="card" style="text-align:center;">
+          <button class="btn bg" onclick="openExSelector('workout')">+ Dodaj kolejne ćwiczenie z bazy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: RANGI -->
+    <div id="tab-ranks" style="display:none;">
+        <button class="btn bg" style="margin-bottom:15px;" onclick="showRankLegend()">Jak działają rangi?</button>
+        <div class="card">
+            <div class="ctitle">Twoje Rangi Siłowe</div>
+            <div style="font-size:11px; color:var(--text2); margin-bottom:15px;">Zwiększaj 1RM w danej partii w stosunku do wagi swojego ciała, aby wspinać się w rankingu!</div>
+            <div id="ranks-content"></div>
+        </div>
+    </div>
+
+    <!-- TAB: STATYSTYKI -->
+    <div id="tab-profile" style="display:none;">
+      <div class="card">
+        <div id="p-name" style="font-family:'Bebas Neue';font-size:32px;color:var(--accent);"></div>
+        <div id="p-sub" style="font-size:12px;color:var(--text2);margin-bottom:15px;"></div>
+        <div id="p-main-stats" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;"></div>
+      </div>
+
+      <div class="card">
+        <div class="ctitle">Edytuj Ciało</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div><label>Masa (kg)</label><input id="pe-bw" type="number" min="0" step="any" onkeydown="if(['-','e','E','+'].includes(event.key)) event.preventDefault();" oninput="if(this.value<0)this.value=Math.abs(this.value);"/></div>
+          <div><label>Wzrost (cm)</label><input id="pe-h" type="number" min="0" step="any" onkeydown="if(['-','e','E','+'].includes(event.key)) event.preventDefault();" oninput="if(this.value<0)this.value=Math.abs(this.value);"/></div>
+        </div>
+        <button class="btn bg" style="margin-top:10px;padding:8px;" onclick="updateProfileData()">Zapisz zmiany</button>
+      </div>
+
+      <div class="card"><div class="ctitle">Rekordy (Najlepsze 1RM)</div><div id="p-recs"></div></div>
+      <div class="card"><div class="ctitle">Historia Treningów (Kliknij szczegóły)</div><div id="p-hist"></div></div>
+      
+      <div class="row2">
+        <button class="btn bg" onclick="exportData()">⬇ Eksport (Kopia)</button>
+        <button class="btn bg" onclick="document.getElementById('import-file').click()">⬆ Importuj</button>
+      </div>
+      <input type="file" id="import-file" style="display:none;" onchange="importData(event)"/>
+      <button class="btn bd" style="margin-top:10px;" onclick="resetData()">Usuń wszystkie dane</button>
+    </div>
+  </div>
+
+  <!-- BAZA CWICZEN (FULLSCREEN) -->
+  <div id="modal-ex-select" class="modal-overlay">
+    <div class="ex-select-header">
+      <button class="btn bg btn-sm" style="margin:0; padding:6px 12px; font-size:18px;" onclick="closeModal('modal-ex-select')">←</button>
+      <input type="text" id="ex-search-input" class="ex-search-inp" placeholder="Szukaj ćwiczenia..." oninput="renderExList()">
+      <button class="btn bd btn-sm" style="margin:0; padding:8px 10px; font-size:11px;" onclick="promptNewCustomEx()">+ Własne</button>
+    </div>
+    <div id="ex-list-container" style="padding:14px; display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+
+  <!-- MODAL SZCZEGÓŁÓW TRENINGU -->
+  <div id="modal-detail" class="modal-overlay">
+    <div id="detail-content"></div>
+    <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px;">
+        <button class="btn ba" id="repeat-btn">🔁 Skopiuj i powtórz ten trening</button>
+        <button class="btn bg" onclick="closeModal('modal-detail')">Zamknij</button>
+    </div>
+  </div>
+
+  <!-- MODAL EDYTORA (RUTYNY / PLANY) -->
+  <div id="modal-editor" class="modal-overlay">
+    <div id="editor-content"></div>
+    <button class="btn bd" onclick="closeModal('modal-editor')" style="margin-top:20px;">Zamknij</button>
+  </div>
+
+  <!-- MODAL TABELA RANG -->
+  <div id="modal-rank-legend" class="modal-overlay">
+    <div id="rank-legend-content" style="background:var(--bg2); padding:14px; border-radius:14px; margin-bottom:20px;"></div>
+    <button class="btn bd" onclick="closeModal('modal-rank-legend')">Zamknij</button>
+  </div>
+
+  <nav class="bnav" id="main-nav" style="display:none;">
+    <div class="bnav-inner">
+      <div class="nb active" id="nav-log" onclick="goTab('log')">Trening</div>
+      <div class="nb" id="nav-ranks" onclick="goTab('ranks')">Rangi</div>
+      <div class="nb" id="nav-profile" onclick="goTab('profile')">Statystyki</div>
+    </div>
+  </nav>
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:500;padding:0 14px 20px;background:linear-gradient(transparent,var(--bg) 30%);">
+    <div style="background:var(--bg2);border:1px solid rgba(232,255,71,0.25);border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px;box-shadow:0 -4px 30px rgba(0,0,0,0.5);">
+      <img src="/App/icon-192.png" style="width:48px;height:48px;border-radius:12px;flex-shrink:0;" onerror="this.style.display='none'">
+      <div style="flex:1;min-width:0;">
+        <div style="font-family:'Bebas Neue';font-size:18px;color:var(--accent);letter-spacing:1px;">Zainstaluj LiftRank</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px;">Dodaj do ekranu głównego — działa jak aplikacja z Play Store, bez paska URL.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
+        <button id="install-btn" class="btn ba" style="padding:8px 14px;font-size:12px;white-space:nowrap;" onclick="doInstall()">Zainstaluj</button>
+        <button class="btn bg" style="padding:6px 14px;font-size:11px;" onclick="dismissInstall()">Nie teraz</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* --- DATABASE & CONFIG --- */
+const EX_DB = {
+  // ── KLATKA PIERSIOWA ─────────────────────────────────────────────────
+  "Wyciskanie sztangi na ławce płaskiej":       {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Bench-Press.gif"},
+  "Wyciskanie hantli na ławce płaskiej":        {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Press.gif"},
+  "Wyciskanie sztangi na ławce skośnej +:":     {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Incline-Barbell-Bench-Press.gif"},
+  "Wyciskanie hantli na ławce skośnej +:":      {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Incline-Dumbbell-Press.gif"},
+  "Wyciskanie sztangi na ławce skośnej -:":     {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Decline-Barbell-Bench-Press.gif"},
+  "Wyciskanie hantli na ławce skośnej -:":      {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Decline-Dumbbell-Press.gif"},
+  "Pompki":                                     {m:"Klatka piersiowa",s:"Barki, Triceps, Rdzeń",           eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Push-Up.gif"},
+  "Pompki na poręczach (klatka)":               {m:"Klatka piersiowa",s:"Triceps, Barki",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Chest-Dips.gif"},
+  "Krzyżowanie linek wyciągu od góry":          {m:"Klatka piersiowa",s:"Barki",                           eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Crossover.gif"},
+  "Krzyżowanie linek wyciągu od dołu":          {m:"Klatka piersiowa",s:"Barki",                           eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Low-Cable-Crossover.gif"},
+  "Rozpiętki na maszynie Pec Deck":             {m:"Klatka piersiowa",s:"Barki",                           eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Pec-Deck-Fly.gif"},
+  "Wyciskanie na maszynie klatka (siedząc)":    {m:"Klatka piersiowa",s:"Triceps, Barki",                  eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Seated-Machine-Chest-Press.gif"},
+  "Wyciskanie na maszynie Hammer (klatka)":     {m:"Klatka piersiowa",s:"Triceps, Barki",                  eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Lever-Chest-Press.gif"},
+  "Wyciskanie na maszynie Smitha (płaska)":     {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Smith-Machine-Bench-Press.gif"},
+  "Wyciskanie na maszynie Smitha (skos +)":     {m:"Klatka piersiowa",s:"Barki, Triceps",                  eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Smith-Machine-Incline-Bench-Press.gif"},
+
+  // ── PLECY ────────────────────────────────────────────────────────────
+  "Podciąganie nachwytem (Pull-ups)":           {m:"Plecy",s:"Biceps, Przedramię, Rdzeń",                  eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Pull-up.gif"},
+  "Podciąganie podchwytem (Chin-ups)":          {m:"Plecy",s:"Biceps mocno, Przedramię",                   eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Chin-Up.gif"},
+  "Ściąganie drążka wyciągu górnego":           {m:"Plecy",s:"Biceps, Tylny bark",                         eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Lat-Pulldown.gif"},
+  "Ściąganie uchwytu V wyciągu górnego":        {m:"Plecy",s:"Biceps, Tylny bark",                         eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/V-bar-Pull-down.gif"},
+  "Wiosłowanie sztangą nachwytem":              {m:"Plecy",s:"Biceps, Tylny bark, Przedramię",             eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Bent-Over-Barbell-Row.gif"},
+  "Wiosłowanie sztangą podchwytem":             {m:"Plecy",s:"Biceps, Dolna część pleców",                 eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Underhand-Barbell-Row.gif"},
+  "Wiosłowanie hantlem jednorącz":              {m:"Plecy",s:"Biceps, Rdzeń, Tylny bark",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Row.gif"},
+  "Wiosłowanie półsztangą (T-Bar Row)":         {m:"Plecy",s:"Biceps, Tylny bark",                         eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/T-Bar-Row.gif"},
+  "Wiosłowanie na maszynie siedząc":            {m:"Plecy",s:"Biceps, Tylny bark",                         eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Seated-Machine-Row.gif"},
+  "Wiosłowanie na maszynie siedząc jednorącz":  {m:"Plecy",s:"Biceps, Rdzeń",                              eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/06/One-Arm-Machine-Row.gif"},
+  "Wiosłowanie na wyciągu dolnym siedząc":      {m:"Plecy",s:"Biceps, Tylny bark, Przedramię",             eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Seated-Cable-Row.gif"},
+  "Wiosłowanie hantlami leżąc na ławce":       {m:"Plecy",s:"Biceps, Tylny bark",                         eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Incline-Dumbbell-Row.gif"},
+  "Martwy ciąg klasyczny":                      {m:"Plecy",s:"Pośladki, Dwójki, Przedramię, Rdzeń",        eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Deadlift.gif"},
+  "Ściąganie drążka na prostych rękach":        {m:"Plecy",s:"Triceps, Klatka piersiowa",                  eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Straight-Arm-Pulldown.gif"},
+  "Prostowanie tułowia na ławce rzymskiej":     {m:"Plecy",s:"Pośladki, Dwójki",                           eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Back-Extension.gif"},
+  "Ściąganie drążka wyciągu w klęku":           {m:"Plecy",s:"Biceps, Tylny bark",                         eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/04/Kneeling-Cable-Lat-Pulldown.gif"},
+
+  // ── BARKI ────────────────────────────────────────────────────────────
+  "Wyciskanie żołnierskie sztangi (OHP)":       {m:"Barki",s:"Triceps, Górna klatka, Rdzeń",               eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Shoulder-Press.gif"},
+  "Wyciskanie hantli nad głowę siedząc":        {m:"Barki",s:"Triceps, Górna klatka",                      eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Shoulder-Press.gif"},
+  "Wyciskanie barkowe na maszynie Smitha":      {m:"Barki",s:"Triceps, Górna klatka",                      eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Smith-Machine-Shoulder-Press.gif"},
+  "Wyciskanie na maszynie barkowej":            {m:"Barki",s:"Triceps",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Machine-Shoulder-Press.gif"},
+  "Arnoldki":                                   {m:"Barki",s:"Triceps, Górna klatka",                      eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Arnold-Press.gif"},
+  "Wznosy ramion bokiem z hantlami":            {m:"Barki",s:"Kaptury",                                    eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Lateral-Raise.gif"},
+  "Wznosy ramion bokiem na wyciągu":            {m:"Barki",s:"Kaptury",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Lateral-Raise.gif"},
+  "Wznosy ramion bokiem na maszynie":           {m:"Barki",s:"Kaptury",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Machine-Lateral-Raise.gif"},
+  "Wznosy ramion przodem z hantlami":           {m:"Barki",s:"Górna klatka, Kaptury",                      eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Front-Raise.gif"},
+  "Wznosy ramion przodem na wyciągu":           {m:"Barki",s:"Górna klatka, Kaptury",                      eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Front-Raise.gif"},
+  "Wznosy w opadzie tułowia (Rear Delt)":       {m:"Barki",s:"Plecy, Rotatory",                            eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Bent-Over-Dumbbell-Reverse-Fly.gif"},
+  "Face Pulls":                                 {m:"Barki",s:"Rotatory, Plecy, Kaptury",                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Face-Pull.gif"},
+  "Cable Rear Delt Fly":                        {m:"Barki",s:"Plecy, Rotatory",                            eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/High-Cable-Rear-Delt-Fly.gif"},
+  "Reverse Pec Deck (tył barku)":               {m:"Barki",s:"Plecy, Rotatory",                            eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Reverse-Pec-Deck-Fly.gif"},
+
+  // ── BICEPS ───────────────────────────────────────────────────────────
+  "Uginanie ramion ze sztangą prostą":          {m:"Biceps",s:"Przedramię, Barki",                         eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Curl.gif"},
+  "Uginanie ramion ze sztangą łamaną EZ":       {m:"Biceps",s:"Przedramię",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Z-Bar-Curl.gif"},
+  "Hammer Curl (młotkowe)":                     {m:"Biceps",s:"Przedramię, Ramienny",                      eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Hammer-Curl.gif"},
+  "Uginanie ramion na wyciągu dolnym":          {m:"Biceps",s:"Przedramię",                                eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Curl.gif"},
+  "Cable Rope Hammer Curl":                     {m:"Biceps",s:"Przedramię, Ramienny",                      eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Hammer-Curl.gif"},
+  "Uginanie na modlitewniku EZ":                {m:"Biceps",s:"Przedramię",                                eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Z-Bar-Preacher-Curl.gif"},
+  "Uginanie na modlitewniku z hantlem":         {m:"Biceps",s:"Przedramię",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/One-Arm-Dumbbell-Preacher-Curl.gif"},
+  "Uginanie na maszynie modlitewnik":           {m:"Biceps",s:"Przedramię",                                eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Machine-Bicep-Curl.gif"},
+  "Uginanie hantli na ławce skośnej":           {m:"Biceps",s:"Przedramię, Ramienny",                      eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Incline-Dumbbell-Curl.gif"},
+  "Uginanie nachwytem (Reverse Curl)":          {m:"Biceps",s:"Przedramię, Ramienny",                      eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Reverse-Barbell-Curl.gif"},
+  "High Cable Curl (oburącz na bramie)":        {m:"Biceps",s:"Przedramię, Bark",                          eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/High-Cable-Curl.gif"},
+  "Uginanie Zottmana":                          {m:"Biceps",s:"Przedramię mocno, Ramienny",                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Zottman-Curl.gif"},
+  "Spider Curl":                                {m:"Biceps",s:"Przedramię",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Spider-Curl.gif"},
+  "Wall Curl (uginanie przy ścianie)":          {m:"Biceps",s:"Przedramię",                                eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Wall-Curl.gif"},
+  "Bayesian Cable Curl":                        {m:"Biceps",s:"Przedramię, Długa głowa bicepsa",           eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Behind-The-Back-Cable-Curl.gif"},
+
+  // ── TRICEPS ──────────────────────────────────────────────────────────
+  "Wyciskanie sztangi wąskim chwytem":          {m:"Triceps",s:"Klatka piersiowa, Barki",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Close-Grip-Bench-Press.gif"},
+  "Skull Crushers ze sztangą":                  {m:"Triceps",s:"Łokcie, Przedramię",                       eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Lying-Triceps-Extension.gif"},
+  "Skull Crushers EZ":                          {m:"Triceps",s:"Łokcie, Przedramię",                       eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/EZ-Bar-Skullcrusher.gif"},
+  "Skull Crushers z hantlami":                  {m:"Triceps",s:"Łokcie, Przedramię",                       eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Lying-Triceps-Extension.gif"},
+  "Wyciskanie hantla zza głowy siedząc":        {m:"Triceps",s:"Barki, Łokcie",                            eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Seated-Dumbbell-Triceps-Extension.gif"},
+  "Wyciskanie francuskie sztangi zza głowy":    {m:"Triceps",s:"Barki",                                    eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Standing-Overhead-Barbell-Triceps-Extension.gif"},
+  "Prostowanie ramion (drążek prosty)":         {m:"Triceps",s:"Przedramię",                               eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Pushdown.gif"},
+  "Prostowanie ramion (drążek V)":              {m:"Triceps",s:"Przedramię",                               eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/V-bar-Tricep-Pushdown.gif"},
+  "Prostowanie ramion z liną":                  {m:"Triceps",s:"Przedramię",                               eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Tricep-Rope-Pushdown.gif"},
+  "Prostowanie ramion podchwytem":              {m:"Triceps",s:"Przedramię, Biceps",                       eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Reverse-Grip-Triceps-Pushdown.gif"},
+  "Cable Kickback (triceps)":                   {m:"Triceps",s:"Tylny bark",                               eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Triceps-Kickback.gif"},
+  "DB Kickback w opadzie":                      {m:"Triceps",s:"Tylny bark",                               eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Kickback.gif"},
+  "Prostowanie ramion liną zza głowy":          {m:"Triceps",s:"Barki",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Overhead-Cable-Triceps-Extension.gif"},
+  "Pompki na poręczach (triceps)":              {m:"Triceps",s:"Klatka piersiowa, Barki",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Triceps-Dips.gif"},
+  "Prostowanie ramion na maszynie":             {m:"Triceps",s:"Łokcie",                                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Machine-Triceps-Extension.gif"},
+  "Pompki na ławce tyłem (Bench Dips)":         {m:"Triceps",s:"Klatka piersiowa, Barki",                  eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Bench-Dips.gif"},
+  "Pompki diamentowe":                          {m:"Triceps",s:"Klatka piersiowa, Barki",                  eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Diamond-Push-up.gif"},
+  "Prostowanie ramienia jednorącz podchwytem":  {m:"Triceps",s:"Przedramię",                               eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/One-Arm-Reverse-Push-Down.gif"},
+  "JM Press":                                   {m:"Triceps",s:"Klatka piersiowa, Barki",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/JM-Press.gif"},
+
+  // ── PRZEDRAMIĘ ───────────────────────────────────────────────────────
+  "Uginanie nadgarstków podchwytem":            {m:"Przedramię",s:"Biceps",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Wrist-Curl.gif"},
+  "Uginanie nadgarstków nachwytem":             {m:"Przedramię",s:"Biceps",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Reverse-Wrist-Curl.gif"},
+  "Uginanie nadgarstków z hantlami":            {m:"Przedramię",s:"Biceps",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Wrist-Curl.gif"},
+  "Uginanie nadgarstków za plecami":            {m:"Przedramię",s:"Biceps",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Behind-The-Back-Barbell-Wrist-Curl.gif"},
+  "Spacer farmera":                             {m:"Przedramię",s:"Rdzeń, Kaptury, Czwórki",              eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Farmers-Walk.gif"},
+  "Trzymanie talerzy (Plate Pinch)":            {m:"Przedramię",s:"Biceps",                                eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/05/Plate-Pinch.gif"},
+  "Nawijanie linki na drążek (Wrist Roller)":   {m:"Przedramię",s:"Biceps, Triceps",                      eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/04/Wrist-Roller.gif"},
+  "Zwis na drążku (Dead Hang)":                 {m:"Przedramię",s:"Plecy, Barki",                          eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/05/Dead-Hang.gif"},
+
+  // ── CZWÓRKI ──────────────────────────────────────────────────────────
+  "Przysiad ze sztangą na karku":               {m:"Czwórki",s:"Pośladki, Dwójki, Rdzeń",                 eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Squat.gif"},
+  "Przysiad przedni ze sztangą":                {m:"Czwórki",s:"Rdzeń, Pośladki",                         eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Front-Squat.gif"},
+  "Przysiad na maszynie Smitha":                {m:"Czwórki",s:"Pośladki, Dwójki",                        eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Smith-Machine-Squat.gif"},
+  "Goblet Squat":                               {m:"Czwórki",s:"Rdzeń, Pośladki",                         eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Goblet-Squat.gif"},
+  "Przysiad bułgarski z hantlami":              {m:"Czwórki",s:"Pośladki mocno, Dwójki",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Bulgarian-Split-Squat.gif"},
+  "Przysiad bułgarski na maszynie Smitha":      {m:"Czwórki",s:"Pośladki, Dwójki",                        eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Smith-Machine-Bulgarian-Split-Squat.gif"},
+  "Leg Press (suwnica)":                        {m:"Czwórki",s:"Pośladki, Dwójki",                        eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Leg-Press.gif"},
+  "Hack Squat na maszynie":                     {m:"Czwórki",s:"Pośladki, Dwójki",                        eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Hack-Squat.gif"},
+  "Wykroki w miejscu z hantlami":               {m:"Czwórki",s:"Pośladki, Dwójki, Rdzeń",                 eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Lunge.gif"},
+  "Wykroki chodzone z hantlami":                {m:"Czwórki",s:"Pośladki, Dwójki",                        eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Walking-Lunge.gif"},
+  "Zakroki ze sztangą (Reverse Lunge)":         {m:"Czwórki",s:"Pośladki, Dwójki",                        eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Reverse-Lunge.gif"},
+  "Prostowanie nóg na maszynie":                {m:"Czwórki",s:"Rzepka, Więzadła",                        eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Leg-Extension.gif"},
+  "Wstępowanie na skrzynię (Step-up)":          {m:"Czwórki",s:"Pośladki, Dwójki, Równowaga",             eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Step-up.gif"},
+
+  // ── DWÓJKI ───────────────────────────────────────────────────────────
+  "Martwy ciąg na prostych nogach":             {m:"Dwójki",s:"Pośladki, Dolny grzbiet",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Stiff-Leg-Deadlift.gif"},
+  "Rumuński martwy ciąg (Barbell RDL)":         {m:"Dwójki",s:"Pośladki, Dolny grzbiet",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Romanian-Deadlift.gif"},
+  "Rumuński martwy ciąg z hantlami":            {m:"Dwójki",s:"Pośladki, Dolny grzbiet",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Romanian-Deadlift.gif"},
+  "Uginanie nóg leżąc na maszynie":             {m:"Dwójki",s:"Łydki",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Lying-Leg-Curl.gif"},
+  "Uginanie nóg siedząc na maszynie":           {m:"Dwójki",s:"Łydki",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Seated-Leg-Curl.gif"},
+  "Uginanie nóg z hantlem leżąc":              {m:"Dwójki",s:"Łydki",                                    eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/05/Dumbbell-Lying-Leg-Curl.gif"},
+  "Dzień dobry (Good Morning)":                 {m:"Dwójki",s:"Dolny grzbiet, Pośladki",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Good-Morning.gif"},
+  "Żuraw (Glute Ham Raise)":                   {m:"Dwójki",s:"Pośladki, Łydki, Dolny grzbiet",           eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Glute-Ham-Raise.gif"},
+  "Martwy ciąg na jednej nodze (RDL)":          {m:"Dwójki",s:"Pośladki, Równowaga, Rdzeń",               eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Single-Leg-Deadlift.gif"},
+  "Cable Pull Through":                         {m:"Dwójki",s:"Pośladki, Dolny grzbiet",                  eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Pull-Through.gif"},
+  "Uginanie nóg stojąc na maszynie":            {m:"Dwójki",s:"Łydki",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Standing-Leg-Curl.gif"},
+
+  // ── POŚLADKI ─────────────────────────────────────────────────────────
+  "Hip Thrust ze sztangą":                      {m:"Pośladki",s:"Dwójki, Dolny grzbiet",                  eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Hip-Thrust.gif"},
+  "Glute Bridge (mostek biodrowy)":             {m:"Pośladki",s:"Dwójki, Rdzeń",                          eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Glute-Bridge.gif"},
+  "Odwodzenie nogi na wyciągu (kickback)":      {m:"Pośladki",s:"Dwójki",                                 eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Glute-Kickback.gif"},
+  "Odwodzenie nóg na maszynie":                 {m:"Pośladki",s:"Brak",                                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Seated-Hip-Abduction.gif"},
+  "Wykroki skrzyżne (Curtsy Lunge)":            {m:"Pośladki",s:"Czwórki, Równowaga",                     eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Curtsy-Lunge.gif"},
+  "Przysiad Sumo":                              {m:"Pośladki",s:"Czwórki, Dwójki, Przywodziciele",        eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Sumo-Squat.gif"},
+  "Clamshells (muszelki z gumą)":               {m:"Pośladki",s:"Przywodziciele",                         eq:"Gumy oporowe",  gif:"https://fitnessprogramer.com/wp-content/uploads/2021/06/Clamshell.gif"},
+  "Odwodzenie nogi bokiem na wyciągu":          {m:"Pośladki",s:"Przywodziciele",                         eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Hip-Abduction.gif"},
+  "Donkey Kicks":                               {m:"Pośladki",s:"Dwójki, Dolny grzbiet",                  eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/05/Lever-Donkey-Kickback.gif"},
+
+  // ── ŁYDKI ────────────────────────────────────────────────────────────
+  "Wspięcia na palce stojąc":                   {m:"Łydki",s:"Piszczel",                                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Standing-Calf-Raise.gif"},
+  "Wspięcia na palce siedząc":                  {m:"Łydki",s:"Piszczel",                                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Seated-Calf-Raise.gif"},
+  "Wspięcia na suwnicy":                        {m:"Łydki",s:"Piszczel",                                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Calf-Press-on-Leg-Press.gif"},
+  "Ośle wspięcia (Donkey Calf Raise)":          {m:"Łydki",s:"Piszczel",                                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Donkey-Calf-Raise.gif"},
+  "Wspięcia na Smithie":                        {m:"Łydki",s:"Piszczel",                                   eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Smith-Machine-Calf-Raise.gif"},
+  "Wspięcia jednonóż z hantlem":                {m:"Łydki",s:"Równowaga, Piszczel",                        eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Single-Leg-Calf-Raise.gif"},
+  "Wspięcia z hantlami w opadzie":              {m:"Łydki",s:"Piszczel",                                   eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Dumbbell-Donkey-Calf-Raise.gif"},
+  "Skakanie na skakance":                       {m:"Łydki",s:"Cardio, Równowaga",                          eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Jump-Rope.gif"},
+  "Wspięcia na schodku":                        {m:"Łydki",s:"Piszczel",                                   eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/03/Calf-Raise.gif"},
+  "Wspięcia ze sztangą":                        {m:"Łydki",s:"Piszczel",                                   eq:"Mała siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Barbell-Standing-Calf-Raise.gif"},
+
+  // ── BRZUCH ───────────────────────────────────────────────────────────
+  "Cable Crunch (Allahy)":                      {m:"Brzuch",s:"Biodra",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Cable-Crunch.gif"},
+  "Unoszenie nóg w zwisie":                     {m:"Brzuch",s:"Biodra, Przedramię",                        eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Hanging-Leg-Raise.gif"},
+  "Kółko do brzucha (Ab Roller)":               {m:"Brzuch",s:"Barki, Plecy, Triceps",                     eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Ab-Wheel-Rollout.gif"},
+  "Plank (deska)":                              {m:"Brzuch",s:"Barki, Plecy, Pośladki",                    eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Plank.gif"},
+  "Scyzoryki (V-Up)":                           {m:"Brzuch",s:"Biodra",                                    eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/05/V-up.gif"},
+  "Rowerek (Bicycle Crunch)":                   {m:"Brzuch",s:"Skośne, Biodra",                            eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Bicycle-Crunch.gif"},
+  "Russian Twist":                              {m:"Brzuch",s:"Skośne, Biodra",                            eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Weighted-Russian-Twist.gif"},
+  "Unoszenie nóg leżąc":                       {m:"Brzuch",s:"Biodra",                                    eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Lying-Leg-Raise.gif"},
+  "Mountain Climbers":                          {m:"Brzuch",s:"Barki, Cardio",                             eq:"Domowe warunki",gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Mountain-Climber.gif"},
+  "Spięcia na maszynie (Ab Machine)":           {m:"Brzuch",s:"Biodra",                                    eq:"Duża siłownia", gif:"https://fitnessprogramer.com/wp-content/uploads/2021/02/Machine-Crunch.gif"}
+};
+
+const INITIAL_EX = Object.keys(EX_DB);
+const DAYS_OF_WEEK =["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"];
+const RANK_NAMES =["Brak Rangi", "Bronze I", "Bronze II", "Bronze III", "Silver I", "Silver II", "Silver III", "Gold I", "Gold II", "Gold III", "Platinum I", "Platinum II", "Platinum III", "Emerald I", "Emerald II", "Emerald III", "Diamond I", "Diamond II", "Diamond III", "Champion"];
+const RANK_COLORS =["#777", "#cd7f32", "#cd7f32", "#cd7f32", "#c0c0c0", "#c0c0c0", "#c0c0c0", "#ffd700", "#ffd700", "#ffd700", "#e5e4e2", "#e5e4e2", "#e5e4e2", "#50c878", "#50c878", "#50c878", "#b9f2ff", "#b9f2ff", "#b9f2ff", "#ff00ff"];
+
+const MUSCLE_FACTORS = { 
+    "Klatka piersiowa": 54, "Nogi": 33, "Czwórki": 42, "Dwójki": 47, "Pośladki": 38,
+    "Łydki": 47, "Plecy": 38, "Barki": 95, "Biceps": 158, "Triceps": 79,
+    "Przedramię": 237, "Brzuch": 200, "Inne": 50 
+};
+
+let S = {
+  profile: {name:'', bw:80, h:180},
+  customExercises:[], routines:[], plans:[], workouts:[]
+};
+
+let WS = { active: false, startTs: null, timerIv: null, ex:[] };
+let RT = { iv: null, rem: 0, tot: 0, endTs: 0 };
+let tempSelectedEx = '';
+let exSelectorTarget = '';
+let histPage = 0;
+
+function load() {
+  const d = localStorage.getItem('lr_pro_v14');
+  if(d) S = JSON.parse(d);
+  if(!S.customExercises) S.customExercises =[];
+  if(S.profile.name) showMain();
+  renderStartScreen();
+  requestNotificationPermission();
+}
+function save() { localStorage.setItem('lr_pro_v14', JSON.stringify(S)); }
+
+function getAllExercises() { return [...INITIAL_EX, ...S.customExercises]; }
+
+function getExInfo(name) {
+    if (EX_DB[name]) return EX_DB[name];
+    return { m: "Inne", s: "Brak", eq: "Własne" };
+}
+
+function toast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2000);
+}
+function fmtS(s) {
+  const m = Math.floor(s/60);
+  const ss = s%60;
+  return `${m}:${ss.toString().padStart(2,'0')}`;
+}
+function epley(w,r) { 
+    w = Math.max(0, parseFloat(w) || 0);
+    r = Math.max(0, parseInt(r) || 0);
+    return r <= 1 ? w : Math.round(w * (1 + r/30)); 
+}
+
+/* --- POWIADOMIENIA I DŹWIĘK --- */
+function requestNotificationPermission() {
+    if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") {
+        Notification.requestPermission();
+    }
+}
+function playBeep() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime); 
+        osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.3);
+        gain.gain.setValueAtTime(1, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.5);
+    } catch(e){}
+}
+function notifyRestEnd() {
+    playBeep();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification('Koniec Przerwy!', { icon: '/icon-192.png', body: 'Czas na kolejną serię. Wracaj do gry!' }); } catch(e){}
+    } else { toast("Koniec przerwy!"); }
+}
+
+/* --- EQUIPMENT COLORS --- */
+const EQ_COLORS = {
+  "Domowe warunki": "#44cc88",
+  "Gumy oporowe":   "#4d9fff",
+  "Mała siłownia":  "#ffc844",
+  "Duża siłownia":  "#e8ff47"
+};
+
+function getEqColor(eq) { return EQ_COLORS[eq] || "#999"; }
+
+/* --- SVG FALLBACK & GIF HELPER --- */
+function getExGif(name) {
+  const info = getExInfo(name);
+  let url;
+  if (info.gif) {
+    url = info.gif;
+  } else {
+    let text = "🏋️";
+    const mg = info.m;
+    if(mg==="Klatka piersiowa") text="🧎‍♂️";
+    else if(mg==="Czwórki"||mg==="Dwójki"||mg==="Pośladki"||mg==="Łydki") text="🦵";
+    else if(mg==="Plecy") text="🔙";
+    else if(mg==="Biceps"||mg==="Triceps"||mg==="Przedramię") text="🦾";
+    else if(mg==="Barki") text="🏋️";
+    else if(mg==="Brzuch") text="🧱";
+    const svg = `<svg width="70" height="70" xmlns="http://www.w3.org/2000/svg"><rect width="70" height="70" rx="12" fill="#242424"/><text x="35" y="35" font-size="32" text-anchor="middle" dominant-baseline="central">${text}</text></svg>`;
+    url = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+  return { url, muscle: info.m, sec: info.s, eq: info.eq };
+}
+
+function getPrevSetInfo(exName, setIndex) {
+    for (let i = S.workouts.length - 1; i >= 0; i--) {
+        const found = S.workouts[i].ex.find(e => e.name === exName);
+        if (found && found.sets[setIndex]) return found.sets[setIndex];
+    }
+    return null;
+}
+
+/* --- LOGOWANIE / NAWIGACJA --- */
+function doLogin() {
+  S.profile.name = document.getElementById('l-name').value || "Użytkownik";
+  S.profile.bw = Math.max(0, parseFloat(document.getElementById('l-bw').value) || 0);
+  S.profile.h = Math.max(0, parseFloat(document.getElementById('l-h').value) || 0);
+  save(); requestNotificationPermission(); showMain();
+}
+
+function showMain() {
+  document.getElementById('s-login').classList.remove('active');
+  document.getElementById('s-main').classList.add('active');
+  document.getElementById('main-nav').style.display = 'flex';
+  renderStartScreen();
+}
+
+function goTab(t) {
+  document.getElementById('tab-log').style.display = t === 'log' ? 'block' : 'none';
+  document.getElementById('tab-ranks').style.display = t === 'ranks' ? 'block' : 'none';
+  document.getElementById('tab-profile').style.display = t === 'profile' ? 'block' : 'none';
+  document.querySelectorAll('.nb').forEach(n => n.classList.toggle('active', n.id === 'nav-'+t));
+  if(t === 'profile') { histPage = 0; renderProfile(); }
+  if(t === 'ranks') renderRanks();
+  if(t === 'log') renderStartScreen();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+/* --- BAZA ĆWICZEŃ (FULLSCREEN) --- */
+function openExSelector(target) {
+    exSelectorTarget = target;
+    document.getElementById('ex-search-input').value = '';
+    document.getElementById('modal-ex-select').classList.add('active');
+    renderExList();
+}
+
+function renderExList() {
+    const query = document.getElementById('ex-search-input').value.toLowerCase();
+    const list = getAllExercises().filter(e => e.toLowerCase().includes(query));
+    
+    document.getElementById('ex-list-container').innerHTML = list.map((e) => {
+        const info = getExGif(e);
+        const isCustom = S.customExercises.includes(e);
+        const eqColor = getEqColor(info.eq);
+        const actionBtn = isCustom
+            ? `<button style="background:none;border:none;color:var(--red);font-size:20px;padding:0 8px;flex-shrink:0;" onclick="event.stopPropagation();deleteCustomEx('${e.replace(/'/g,"\\'")}')">✕</button>`
+            : `<div style="color:var(--text3);font-size:18px;padding:0 8px;flex-shrink:0;">❯</div>`;
+
+        return `
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;gap:12px;cursor:pointer;padding:10px;overflow:hidden;" onclick="selectExercise('${e.replace(/'/g,"\\'")}')">
+            <img src="${info.url}" style="width:70px;height:70px;border-radius:10px;object-fit:cover;flex-shrink:0;" loading="lazy" onerror="this.style.display='none'">
+            <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:13px;color:var(--text);line-height:1.3;">${e}</div>
+                <div style="font-size:10px;margin-top:4px;">
+                    <span style="color:var(--accent);font-weight:600;">● ${info.muscle}</span>
+                    <span style="color:var(--text3);"> + ${info.sec}</span>
+                </div>
+                <div style="margin-top:6px;">
+                    <span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;background:${eqColor}18;color:${eqColor};border:1px solid ${eqColor}40;">${info.eq}</span>
+                </div>
+            </div>
+            ${actionBtn}
+        </div>`;
+    }).join('');
+}
+
+function promptNewCustomEx() {
+    const name = prompt("Podaj nazwę własnego ćwiczenia:");
+    if(name && !getAllExercises().includes(name)) {
+        S.customExercises.push(name); save(); renderExList(); toast("Dodano własne ćwiczenie!");
+    }
+}
+
+function deleteCustomEx(name) {
+    if(confirm(`Usunąć własne ćwiczenie: ${name}?`)) {
+        S.customExercises = S.customExercises.filter(e => e !== name);
+        save(); renderExList();
+    }
+}
+
+function selectExercise(name) {
+    if(exSelectorTarget === 'routine') {
+        tempSelectedEx = name;
+        const btn = document.getElementById('re-ex-btn');
+        btn.textContent = name; btn.className = 'btn ba';
+    } else if (exSelectorTarget === 'workout') {
+        WS.ex.push({ name, rest: 90, note: '', sets:[{w:'', r:'', done:false}] });
+        renderWorkout();
+    }
+    closeModal('modal-ex-select');
+}
+
+/* --- WIDOK STARTOWY --- */
+function renderStartScreen() {
+  const dzisiaj = new Date();
+  const dzisiajText = `${DAYS_OF_WEEK[(dzisiaj.getDay() + 6) % 7]}, ${dzisiaj.toLocaleDateString('pl-PL')}`;
+  document.getElementById('today-date-text').textContent = dzisiajText;
+
+  document.getElementById('list-routines').innerHTML = S.routines.map((r, i) => `
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="font-weight:700;">${r.name}</div><div style="font-size:11px;color:var(--text3);">${r.ex.length} ćwiczeń</div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn ba btn-sm" onclick="startWorkout(${i}, 'routine')">Start</button>
+        <button class="btn bd btn-sm" style="border:none;" onclick="deleteRoutine(${i})">✕</button>
+      </div>
+    </div>
+  `).join('') || '<div class="empty" style="font-size:12px;color:var(--text3);margin-bottom:10px;">Brak rutyn - stwórz pierwszą poniżej.</div>';
+
+  const todayIdx = (dzisiaj.getDay() + 6) % 7; 
+  
+  document.getElementById('list-plans').innerHTML = S.plans.map((p, i) => {
+    let scheduleHtml = `<div style="display:flex; gap:4px; margin-top:10px; overflow-x:auto; padding-bottom:5px;">`;
+    for(let d=0; d<7; d++) {
+        const isToday = (d === todayIdx);
+        const action = p.routines[d];
+        const actionName = action === "REST" ? "Rest" : (S.routines[action]?.name.substring(0,6) || "Brak");
+        const bg = isToday ? 'var(--accent)' : 'var(--bg3)';
+        const color = isToday ? '#000' : 'var(--text2)';
+        
+        scheduleHtml += `
+            <div style="flex:1; min-width:42px; background:${bg}; color:${color}; border-radius:6px; padding:5px; text-align:center; cursor:pointer;" 
+                 onclick="${action === 'REST' ? `toast('Zaplanowany Odpoczynek!')` : `startWorkout(${action}, 'routine')`}">
+                <div style="font-size:9px; font-weight:bold; text-transform:uppercase;">${DAYS_OF_WEEK[d].substring(0,3)}</div>
+                <div style="font-size:11px; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${actionName}</div>
+            </div>`;
+    }
+    scheduleHtml += `</div>`;
+
+    return `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <div style="font-weight:700;color:var(--accent);">${p.name}</div>
+          <button class="btn bd btn-sm" style="border:none;padding:0 5px;" onclick="deletePlan(${i})">Usuń Plan</button>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-bottom:5px;">Kliknij w dany dzień aby wymusić / nadpisać trening.</div>
+        ${scheduleHtml}
+      </div>`;
+  }).join('') || '<div class="empty" style="font-size:12px;color:var(--text3);margin-bottom:10px;">Nie masz przypisanego planu tygodniowego.</div>';
+}
+
+/* --- KREATOR RUTYNY --- */
+let tempEx =[];
+function showRoutineEditor() {
+  tempEx =[]; tempSelectedEx = '';
+  document.getElementById('modal-editor').classList.add('active');
+  renderRoutineEditor();
+}
+
+function renderRoutineEditor() {
+  const content = document.getElementById('editor-content');
+  content.innerHTML = `
+    <div class="ctitle">Kreator Rutyny</div>
+    <label>Nazwa Rutyny</label><input id="re-name" type="text" placeholder="np. Push A"/>
+    <div class="card" style="margin-top:20px;">
+      <div class="ctitle">Dodaj ćwiczenie do rutyny</div>
+      <button id="re-ex-btn" class="btn bg" style="margin-bottom:10px;" onclick="openExSelector('routine')">Wybierz z Bazy Ćwiczeń...</button>
+      
+      <label>Notatka domyślna do ćwiczenia</label>
+      <input type="text" id="re-note" placeholder="np. Hantle 15kg, wolne tempo..."/>
+      
+      <label>Domyślna przerwa (s)</label>
+      <input id="re-rest" type="number" value="90" min="0" step="1" onkeydown="if(['-','e','E','+','.',','].includes(event.key)) event.preventDefault();" />
+      
+      <div id="re-sets-list" style="margin-top:10px;"></div>
+      <button class="btn bg btn-sm" onclick="addSetToEditor()" style="width:100%;margin-top:5px;">+ Dodaj serię docelową</button>
+      
+      <button class="btn ba" style="margin-top:15px;" onclick="addExToTemp()">Zatwierdź ćwiczenie</button>
+    </div>
+    <div id="re-final-list"></div>
+    <button class="btn ba" style="margin-top:20px;height:50px;" onclick="saveRoutineFinal()">ZAPISZ GOTOWĄ RUTYNĘ</button>
+  `;
+  addSetToEditor();
+}
+
+function addSetToEditor() {
+  const list = document.getElementById('re-sets-list');
+  const div = document.createElement('div');
+  div.style = "display:flex;gap:5px;margin-bottom:5px;align-items:center;";
+  div.innerHTML = `<span style="font-size:10px;color:var(--text3);width:50px;">Seria ${list.children.length + 1}</span><input type="number" class="re-rep-inp" placeholder="Docelowe Powt." min="0" step="1" onkeydown="if(['-','e','E','+','.',','].includes(event.key)) event.preventDefault();" style="flex:1;"><button onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--red);">✕</button>`;
+  list.appendChild(div);
+}
+
+function addExToTemp() {
+  if(!tempSelectedEx) return toast("Wybierz ćwiczenie z bazy!");
+  const rest = document.getElementById('re-rest').value;
+  const note = document.getElementById('re-note').value;
+  const repInputs = document.querySelectorAll('.re-rep-inp');
+  const sets =[];
+  repInputs.forEach(inp => sets.push({ targetReps: Math.max(0, parseInt(inp.value) || 0) }));
+  
+  tempEx.push({ name: tempSelectedEx, rest, note, sets });
+  renderRoutineEditorPreview();
+  
+  tempSelectedEx = '';
+  document.getElementById('re-ex-btn').textContent = 'Wybierz z Bazy Ćwiczeń...';
+  document.getElementById('re-ex-btn').className = 'btn bg';
+  document.getElementById('re-note').value = '';
+  document.getElementById('re-sets-list').innerHTML = ''; 
+  addSetToEditor();
+}
+
+function renderRoutineEditorPreview() {
+  document.getElementById('re-final-list').innerHTML = tempEx.map((e, i) => `<div style="font-size:12px;padding:8px;background:var(--bg3);border-radius:8px;margin-bottom:5px;display:flex;justify-content:space-between;"><span>${e.name} (${e.rest}s)</span><button onclick="tempEx.splice(${i},1);renderRoutineEditorPreview()" style="background:none;border:none;color:var(--red);">✕</button></div>`).join('');
+}
+
+function saveRoutineFinal() {
+  const name = document.getElementById('re-name').value;
+  if(!name || tempEx.length === 0) return toast("Uzupełnij nazwę i ćwiczenia!");
+  S.routines.push({ name, ex: tempEx });
+  save(); closeModal('modal-editor'); renderStartScreen();
+}
+
+/* --- KREATOR PLANU --- */
+function showPlanEditor() {
+  if(S.routines.length === 0) return toast("Najpierw stwórz rutyny!");
+  document.getElementById('modal-editor').classList.add('active');
+  renderPlanEditor();
+}
+
+function renderPlanEditor() {
+  const content = document.getElementById('editor-content');
+  const daysHTML = DAYS_OF_WEEK.map((day, i) => `
+    <div style="margin-bottom:10px; display:flex; align-items:center; gap:10px;">
+        <span style="font-size:12px; width:80px; color:var(--text3);">${day}</span>
+        <select class="pe-day-sel" style="flex:1;">
+            <option value="REST">Odpoczynek (Rest Day)</option>
+            ${S.routines.map((r, ri) => `<option value="${ri}">${r.name}</option>`).join('')}
+        </select>
+    </div>
+  `).join('');
+
+  content.innerHTML = `
+    <div class="ctitle">Konfiguracja Planu Tygodniowego</div>
+    <label>Nazwa Planu</label><input id="pe-name" type="text" placeholder="np. PPL 2x"/>
+    <div class="card" style="margin-top:20px;">
+      ${daysHTML}
+    </div>
+    <button class="btn ba" style="margin-top:10px;" onclick="savePlanFinal()">ZAPISZ PLAN</button>
+  `;
+}
+
+function savePlanFinal() {
+  const name = document.getElementById('pe-name').value;
+  const daySels = document.querySelectorAll('.pe-day-sel');
+  const planDays = Array.from(daySels).map(sel => sel.value);
+  
+  if(!name) return toast("Podaj nazwę planu!");
+  S.plans =[]; // Limit to 1 active plan for clarity
+  S.plans.push({ name, routines: planDays });
+  save(); closeModal('modal-editor'); renderStartScreen();
+}
+
+function deleteRoutine(i) { if(confirm("Usunąć bezpowrotnie rutynę?")) {S.routines.splice(i,1); save(); renderStartScreen(); }}
+function deletePlan(i) { if(confirm("Usunąć plan z kalendarza?")) {S.plans.splice(i,1); save(); renderStartScreen(); }}
+
+/* --- LOGIKA AKTYWNEGO TRENINGU --- */
+function startWorkout(idx = null, type = null) {
+  WS = { active: true, startTs: Date.now(), ex:[] };
+  
+  let sourceEx =[];
+  if(type === 'routine') sourceEx = S.routines[idx].ex;
+  else if(type === 'repeat') sourceEx = idx;
+
+  WS.ex = sourceEx.map(e => ({
+    name: e.name, rest: e.rest || 90, note: e.note || '',
+    sets: e.sets ? e.sets.map(s => ({ w: s.w || '', r: s.targetReps || s.r || '', done: false })) : [{w:'', r:'', done:false}]
+  }));
+
+  document.getElementById('view-start').style.display = 'none';
+  document.getElementById('view-workout').style.display = 'block';
+  document.getElementById('workout-badge').classList.add('on');
+  requestNotificationPermission(); 
+  
+  if(WS.timerIv) clearInterval(WS.timerIv);
+  WS.timerIv = setInterval(() => {
+    document.getElementById('wh-timer').textContent = fmtS(Math.floor((Date.now() - WS.startTs) / 1000));
+    document.getElementById('wb-time-badge').textContent = fmtS(Math.floor((Date.now() - WS.startTs) / 1000));
+  }, 1000);
+  renderWorkout();
+}
+
+function renderWorkout() {
+  const cont = document.getElementById('workout-content');
+  cont.innerHTML = WS.ex.map((e, ei) => {
+    const exInfo = getExGif(e.name);
+    const eqColor = getEqColor(exInfo.eq);
+    const gifHtml = exInfo.url ? `<img src="${exInfo.url}" style="width:80px;height:80px;border-radius:10px;object-fit:cover;flex-shrink:0;" loading="lazy" onerror="this.style.display='none'">` : '';
+    return `
+    <div class="ex-block">
+      <div class="ex-head">
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          ${gifHtml}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:5px;">
+              <span style="font-weight:700;font-size:14px;line-height:1.3;">${e.name}</span>
+              <button class="btn bd btn-sm" style="border:none;padding:2px 7px;flex-shrink:0;" onclick="WS.ex.splice(${ei},1);renderWorkout()">✕</button>
+            </div>
+            <div style="font-size:10px;margin-top:3px;">
+              <span style="color:var(--accent);font-weight:600;">● ${exInfo.muscle}</span>
+              <span style="color:var(--text3);"> + ${exInfo.sec}</span>
+            </div>
+            <div style="margin-top:4px;display:flex;align-items:center;gap:8px;">
+              <span style="font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;background:${eqColor}18;color:${eqColor};border:1px solid ${eqColor}40;">${exInfo.eq}</span>
+              <span style="font-size:10px;color:var(--text3);">Przerwa:</span>
+              <input type="number" class="sinp" style="width:42px;padding:2px 4px;font-size:11px;" value="${e.rest||90}" min="0" step="1" onkeydown="if(['-','e','E','+','.',','].includes(event.key)) event.preventDefault();" oninput="WS.ex[${ei}].rest=this.value">
+              <span style="font-size:10px;color:var(--text3);">s</span>
+            </div>
+          </div>
+        </div>
+        <textarea class="sinp" style="text-align:left;font-size:12px;padding:8px;background:var(--bg3);resize:none;height:40px;margin-top:4px;" placeholder="Notatki..." oninput="WS.ex[${ei}].note=this.value">${e.note||''}</textarea>
+      </div>
+      <div class="srow" style="border:none;padding-bottom:0;font-size:9px;color:var(--text3);">
+        <span>#</span><span>KG</span><span>POWT</span><span>STATUS</span><span></span>
+      </div>
+      ${e.sets.map((s, si) => {
+        const prev = getPrevSetInfo(e.name, si);
+        return `
+        <div class="srow ${s.done?'done':''}" id="ex-${ei}-s-${si}">
+          <span class="snum">${si+1}</span>
+          <div class="sinp-wrap">
+            <input type="number" class="sinp" value="${s.w}" placeholder="${prev ? prev.w : 'kg'}" min="0" step="any" onkeydown="if(['-','e','E','+'].includes(event.key)) event.preventDefault();" oninput="WS.ex[${ei}].sets[${si}].w=this.value" ${s.done?'disabled':''}>
+            <div class="s-prev-hint">${prev ? prev.w+'kg' : '-'}</div>
+          </div>
+          <div class="sinp-wrap">
+            <input type="number" class="sinp" value="${s.r}" placeholder="${prev ? prev.r : 'pow'}" min="0" step="1" onkeydown="if(['-','e','E','+','.',','].includes(event.key)) event.preventDefault();" oninput="WS.ex[${ei}].sets[${si}].r=this.value" ${s.done?'disabled':''}>
+            <div class="s-prev-hint">${prev ? prev.r+'x' : '-'}</div>
+          </div>
+          <button class="btn ${s.done?'bg':'ba'}" style="padding:6px;font-size:11px;" onclick="toggleSet(${ei}, ${si})">${s.done?'✎ Edytuj':'✓ Gotowe'}</button>
+          <button class="btn bd" style="border:none;padding:5px;" onclick="WS.ex[${ei}].sets.splice(${si},1);renderWorkout()">✕</button>
+        </div>`;
+      }).join('')}
+      <button class="btn bg" style="border-radius:0;font-size:11px;padding:8px;" onclick="WS.ex[${ei}].sets.push({w:'',r:'',done:false});renderWorkout()">+ Dodaj serię</button>
+    </div>`;
+  }).join('');
+}
+
+function toggleSet(ei, si) {
+  const s = WS.ex[ei].sets[si];
+  if(!s.done) {
+    s.w = Math.max(0, parseFloat(s.w) || 0);
+    s.r = Math.max(0, parseInt(s.r) || 0);
+    if(s.w === 0 && s.r === 0) return toast("Wpisz wynik!");
+    s.done = true; 
+    startRest(WS.ex[ei].rest || 90, WS.ex[ei].name);
+  } else {
+    s.done = false;
+  }
+  renderWorkout();
+}
+
+/* --- REST TIMER --- */
+function startRest(sec, label) {
+  clearInterval(RT.iv); 
+  RT.tot = parseInt(sec) || 90;
+  RT.endTs = Date.now() + (RT.tot * 1000);
+  
+  document.getElementById('rb-label').textContent = "Przerwa: " + label;
+  document.getElementById('rest-bar').classList.add('open');
+  const fill = document.getElementById('rb-fill');
+  fill.style.transition = 'none'; fill.style.width = '100%';
+  setTimeout(() => { fill.style.transition = 'width 0.5s linear'; updateRestUI(); }, 50);
+  
+  RT.iv = setInterval(() => { 
+      RT.rem = Math.ceil((RT.endTs - Date.now()) / 1000);
+      if(RT.rem <= 0) {
+          clearInterval(RT.iv); RT.rem = 0; updateRestUI();
+          document.getElementById('rest-bar').classList.remove('open');
+          notifyRestEnd();
+      } else { updateRestUI(); }
+  }, 500);
+}
+
+function updateRestUI() {
+  document.getElementById('rb-time').textContent = fmtS(Math.max(0, RT.rem));
+  document.getElementById('rb-fill').style.width = Math.max(0, (RT.rem / RT.tot * 100)) + '%';
+}
+
+function skipRest() { clearInterval(RT.iv); document.getElementById('rest-bar').classList.remove('open'); }
+
+function adjRest(v) { 
+    RT.endTs += (v * 1000); 
+    RT.rem = Math.ceil((RT.endTs - Date.now()) / 1000);
+    if(RT.rem <= 0) {
+        skipRest();
+    } else {
+        RT.tot = Math.max(RT.tot, RT.rem); 
+        updateRestUI(); 
+    }
+}
+
+/* --- RANGI --- */
+function showRankLegend() {
+    let html = '<div class="ctitle">Tabela Rang i Punktacja</div>';
+    html += '<div style="font-size:11px; color:var(--text2); margin-bottom:15px; line-height:1.4;">Kolejne rangi zdobywasz co 5 punktów. Punkty to Twój Najlepszy 1RM podzielony przez Twoją masę ciała, a następnie pomnożony przez odpowiedni dla danej partii modyfikator.</div>';
+
+    for (let i = 0; i < RANK_NAMES.length; i++) {
+        let reqPoints = i * 5;
+        let nextPoints = reqPoints + 4;
+        let ptsText = (i === RANK_NAMES.length - 1) ? `${reqPoints}+ pkt` : `${reqPoints} - ${nextPoints} pkt`;
+
+        html += `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+            <span style="font-family:'Bebas Neue'; font-size:18px; color:${RANK_COLORS[i]}; letter-spacing:1px;">${RANK_NAMES[i]}</span>
+            <span style="font-size:12px; color:var(--text3); font-weight:bold;">${ptsText}</span>
+        </div>`;
+    }
+    document.getElementById('rank-legend-content').innerHTML = html;
+    document.getElementById('modal-rank-legend').classList.add('active');
+}
+
+function renderRanks() {
+    const bw = S.profile.bw || 80;
+    const groups = { "Klatka piersiowa": { maxORM: 0, ex: '-' }, "Nogi": { maxORM: 0, ex: '-' }, "Czwórki": { maxORM: 0, ex: '-' }, "Dwójki": { maxORM: 0, ex: '-' }, "Pośladki": { maxORM: 0, ex: '-' }, "Łydki": { maxORM: 0, ex: '-' }, "Plecy": { maxORM: 0, ex: '-' }, "Barki": { maxORM: 0, ex: '-' }, "Biceps": { maxORM: 0, ex: '-' }, "Triceps": { maxORM: 0, ex: '-' }, "Przedramię": { maxORM: 0, ex: '-' }, "Brzuch": { maxORM: 0, ex: '-' } };
+
+    S.workouts.forEach(w => {
+        w.ex.forEach(e => {
+            const mg = getExInfo(e.name).m;
+            if (groups[mg]) {
+                const bestSet = Math.max(...e.sets.map(s => s.orm));
+                if (bestSet > groups[mg].maxORM) { groups[mg].maxORM = bestSet; groups[mg].ex = e.name; }
+            }
+        });
+    });
+
+    let html = '';
+    for (const [mg, data] of Object.entries(groups)) {
+        if(mg === "Nogi" && data.maxORM === 0) continue; 
+        
+        let points = Math.floor((data.maxORM / bw) * (MUSCLE_FACTORS[mg] || 50));
+        if(isNaN(points)) points = 0;
+        let idx = Math.floor(points / 5);
+        if (idx < 0) idx = 0;
+        if (idx > 19) idx = 19;
+        
+        let progress = points % 5;
+        let pct = (idx === 19) ? 100 : (progress / 5) * 100;
+
+        html += `
+        <div style="margin-bottom:15px; padding-bottom:15px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <div>
+                    <div style="font-weight:bold; font-size:15px;">${mg}</div>
+                    <div style="font-size:10px; color:var(--text2);">${data.maxORM > 0 ? `Max 1RM: ${data.maxORM}kg (${data.ex})` : 'Brak danych'}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-family:'Bebas Neue'; font-size:20px; color:${RANK_COLORS[idx]}; letter-spacing:1px;">${RANK_NAMES[idx]}</div>
+                    <div style="font-size:9px; color:var(--text3);">${points} pkt</div>
+                </div>
+            </div>
+            <div style="height:4px; background:var(--bg4); border-radius:2px; overflow:hidden;">
+                <div style="height:100%; width:${pct}%; background:${RANK_COLORS[idx]};"></div>
+            </div>
+        </div>`;
+    }
+    document.getElementById('ranks-content').innerHTML = html;
+}
+
+/* --- STATYSTYKI --- */
+function renderProfile() {
+  const p = S.profile;
+  const bmi = p.h > 0 ? Math.round((p.bw / ((p.h/100)**2))*10)/10 : 0;
+  document.getElementById('p-name').textContent = p.name;
+  document.getElementById('p-sub').textContent = `${p.bw}kg • ${p.h}cm`;
+  document.getElementById('pe-bw').value = p.bw;
+  document.getElementById('pe-h').value = p.h;
+
+  const totalWorkouts = S.workouts.length;
+  const totalSets = S.workouts.reduce((acc, w) => acc + w.ex.reduce((acc2, e) => acc2 + e.sets.length, 0), 0);
+  const totalVol = S.workouts.reduce((acc, w) => acc + (w.vol || 0), 0);
+
+  document.getElementById('p-main-stats').innerHTML = `
+    <div><div style="font-family:'Bebas Neue';font-size:24px;color:var(--accent);">${totalWorkouts}</div><div style="font-size:9px;color:var(--text3);">Treningi</div></div>
+    <div><div style="font-family:'Bebas Neue';font-size:24px;color:var(--accent);">${totalSets}</div><div style="font-size:9px;color:var(--text3);">Serie</div></div>
+    <div><div style="font-family:'Bebas Neue';font-size:24px;color:var(--accent);">${totalVol.toLocaleString()}</div><div style="font-size:9px;color:var(--text3);">Objętość (KG)</div></div>
+    <div><div style="font-family:'Bebas Neue';font-size:24px;color:var(--accent);">${bmi}</div><div style="font-size:9px;color:var(--text3);">BMI</div></div>`;
+
+  const recs = {};
+  S.workouts.forEach(w => {
+    w.ex.forEach(e => {
+      const best = Math.max(...e.sets.map(s => s.orm));
+      if(!recs[e.name] || best > recs[e.name]) recs[e.name] = best;
+    });
+  });
+
+  document.getElementById('p-recs').innerHTML = Object.entries(recs).map(([n, v]) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><span>${n}</span><span style="color:var(--gold);font-weight:700;">${v}kg</span></div>`).join('') || "Brak rekordów";
+
+  renderHistPage();
+}
+
+function renderHistPage() {
+  const PER_PAGE = 5;
+  const total = S.workouts.length;
+  const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
+  if (histPage >= totalPages) histPage = totalPages - 1;
+  if (histPage < 0) histPage = 0;
+
+  const reversed = S.workouts.slice().reverse();
+  const start = histPage * PER_PAGE;
+  const page = reversed.slice(start, start + PER_PAGE);
+
+  const rows = page.map((w, i) => {
+    const realIdx = S.workouts.length - 1 - (start + i);
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="showWorkoutDetail(${realIdx})">
+      <div style="font-size:13px;font-weight:700;">${new Date(w.date).toLocaleDateString()}</div>
+      <div style="font-size:11px;color:var(--text3);">${fmtS(w.dur)} • ${w.ex.length} ćwiczeń • Vol: ${w.vol} kg</div>
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--text3);padding:10px 0;">Brak historii treningów.</div>';
+
+  const nav = totalPages > 1 ? `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;">
+      <button class="btn bg btn-sm" ${histPage === 0 ? 'disabled style="opacity:0.3;"' : ''} onclick="histPage--;renderHistPage()">← Wcześniej</button>
+      <span style="font-size:11px;color:var(--text3);">${histPage + 1} / ${totalPages}</span>
+      <button class="btn bg btn-sm" ${histPage >= totalPages - 1 ? 'disabled style="opacity:0.3;"' : ''} onclick="histPage++;renderHistPage()">Później →</button>
+    </div>` : '';
+
+  document.getElementById('p-hist').innerHTML = nav + rows + nav;
+}
+
+function updateProfileData() {
+    S.profile.bw = Math.max(0, parseFloat(document.getElementById('pe-bw').value) || 0);
+    S.profile.h = Math.max(0, parseFloat(document.getElementById('pe-h').value) || 0);
+    save(); renderProfile(); toast("Zapisano!");
+}
+
+function showWorkoutDetail(idx) {
+    const w = S.workouts[idx];
+    const cont = document.getElementById('detail-content');
+    cont.innerHTML = `
+        <div class="ctitle">Szczegóły treningu z historii</div>
+        <div style="font-size:18px;font-family:'Bebas Neue';color:var(--accent);margin-bottom:5px;">${new Date(w.date).toLocaleString()}</div>
+        <div style="font-size:11px;color:var(--text2);margin-bottom:15px;">Całkowita Objętość: <b style="color:var(--gold);">${w.vol} kg</b></div>
+        ${w.ex.map(e => `
+            <div class="card" style="margin-bottom:8px;padding:10px;">
+                <div style="font-weight:700;font-size:13px;border-bottom:1px solid var(--border);padding-bottom:5px;margin-bottom:5px;">${e.name}</div>
+                ${e.note ? `<div style="font-size:11px;color:var(--gold);margin-bottom:5px;background:rgba(255,200,68,0.1);padding:5px;border-radius:4px;">Notatka: ${e.note}</div>` : ''}
+                ${e.sets.map((s, si) => `<div style="font-size:12px;display:flex;justify-content:space-between;color:var(--text2);">
+                    <span>Seria ${si+1}</span> <span>${s.w}kg x ${s.r}</span> <span style="color:var(--accent);">1RM: ${s.orm}kg</span>
+                </div>`).join('')}
+            </div>`).join('')}
+    `;
+    document.getElementById('repeat-btn').onclick = () => {
+        if(confirm("Wykorzystać ten trening jako szablon do nowej sesji?")) { closeModal('modal-detail'); startWorkout(w.ex, 'repeat'); }
+    };
+    document.getElementById('modal-detail').classList.add('active');
+}
+
+/* --- ZAKOŃCZENIE I DANE --- */
+function confirmFinish() {
+  if(!confirm("Zakończyć trening i zapisać wyniki?")) return;
+  const elapsed = Math.floor((Date.now() - WS.startTs) / 1000);
+  
+  let workoutVol = 0;
+
+  const finEx = WS.ex.map(e => {
+    const validSets = e.sets.filter(s => s.done).map(s => {
+        const w = parseFloat(s.w) || 0;
+        const r = parseInt(s.r) || 0;
+        workoutVol += (w * r); 
+        return { w, r, orm: epley(w, r) };
+    });
+    return { name: e.name, note: e.note, sets: validSets };
+  }).filter(e => e.sets.length > 0);
+
+  if(finEx.length > 0) {
+    S.workouts.push({ date: Date.now(), dur: elapsed, ex: finEx, vol: workoutVol });
+    save();
+  }
+  location.reload();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(S)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'liftrank_backup.json'; a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0]; const reader = new FileReader();
+  reader.onload = (ev) => {
+    try { const data = JSON.parse(ev.target.result); S = data; save(); location.reload(); }
+    catch(err) { toast("Błąd odczytu pliku!"); }
+  };
+  reader.readAsText(file);
+}
+
+function resetData() { if(confirm("Ta operacja usunie WSZYSTKIE TWOJE DANE z telefonu. Kontynuować?")) { localStorage.clear(); location.reload(); } }
+
+/* --- PWA INSTALL PROMPT --- */
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show banner only if not dismissed recently
+  const dismissed = localStorage.getItem('lr_install_dismissed');
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (!isStandalone && (!dismissed || Date.now() - parseInt(dismissed) > 7 * 24 * 60 * 60 * 1000)) {
+    setTimeout(() => {
+      document.getElementById('install-banner').style.display = 'block';
+    }, 3000); // show after 3s
+  }
+});
+
+// iOS Safari fallback — show manual instructions
+window.addEventListener('load', () => {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone;
+  const dismissed = localStorage.getItem('lr_install_dismissed');
+  if (isIOS && !isStandalone && (!dismissed || Date.now() - parseInt(dismissed) > 7 * 24 * 60 * 60 * 1000)) {
+    setTimeout(() => {
+      const banner = document.getElementById('install-banner');
+      banner.style.display = 'block';
+      document.getElementById('install-btn').textContent = 'Jak zainstalować?';
+      document.getElementById('install-btn').onclick = showIOSInstructions;
+    }, 3000);
+  }
+});
+
+function doInstall() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('install-banner').style.display = 'none';
+    });
+  }
+}
+
+function dismissInstall() {
+  localStorage.setItem('lr_install_dismissed', Date.now().toString());
+  document.getElementById('install-banner').style.display = 'none';
+}
+
+function showIOSInstructions() {
+  toast('Kliknij "Udostępnij" → "Dodaj do ekranu głównego"');
+  setTimeout(() => dismissInstall(), 4000);
+}
+
+window.onload = load;
+</script>
+<script>
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('/App/sw.js');
+</script>
+</body>
+</html>
