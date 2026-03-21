@@ -2,8 +2,9 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="theme-color" content="#0d0d0d"/>
+<link rel="manifest" href="/App/manifest.json"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <title>LiftRank</title>
@@ -19,7 +20,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 body{height:100dvh;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden;}
 #root{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative;}
-.screen{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:0 14px 120px;}
+.screen{display:none;flex:1;flex-direction:column;overflow-y:auto;padding:0 14px 140px;}
 .screen.active{display:flex;}
 
 /* TOPBAR */
@@ -66,7 +67,8 @@ input,select,textarea{width:100%;background:var(--bg3);border:1px solid var(--bo
 .s-prev-hint{font-size:9px;color:var(--gold);text-align:center;height:12px;}
 
 /* NAV */
-.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);display:flex;border-top:1px solid var(--border);z-index:100;}
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);display:flex;flex-direction:column;border-top:1px solid var(--border);z-index:100;padding-bottom:max(env(safe-area-inset-bottom, 0px), 20px);}
+.bnav-inner{display:flex;width:100%;}
 .nb{flex:1;padding:15px 0;text-align:center;color:var(--text3);cursor:pointer;font-size:10px;text-transform:uppercase;font-weight:700; transition: color 0.2s;}
 .nb.active{color:var(--accent);}
 
@@ -228,9 +230,11 @@ input,select,textarea{width:100%;background:var(--bg3);border:1px solid var(--bo
   </div>
 
   <nav class="bnav" id="main-nav" style="display:none;">
-    <div class="nb active" id="nav-log" onclick="goTab('log')">Trening</div>
-    <div class="nb" id="nav-ranks" onclick="goTab('ranks')">Rangi</div>
-    <div class="nb" id="nav-profile" onclick="goTab('profile')">Statystyki</div>
+    <div class="bnav-inner">
+      <div class="nb active" id="nav-log" onclick="goTab('log')">Trening</div>
+      <div class="nb" id="nav-ranks" onclick="goTab('ranks')">Rangi</div>
+      <div class="nb" id="nav-profile" onclick="goTab('profile')">Statystyki</div>
+    </div>
   </nav>
 </div>
 
@@ -1002,6 +1006,9 @@ function importData(e) {
 function resetData() { if(confirm("Ta operacja usunie WSZYSTKIE TWOJE DANE z telefonu. Kontynuować?")) { localStorage.clear(); location.reload(); } }
 
 window.onload = load;
+</script>
+<script>
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('/App/sw.js');
 </script>
 </body>
 </html>
