@@ -1,8 +1,0 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "app.netlify.stately_gelato_fdd5aa.twa",
-    "sha256_cert_fingerprints": ["28:4A:53:14:77:65:C7:80:DF:5F:22:EB:36:52:F1:FD:7E:F0:F3:2C:A4:8B:E3:BE:30:0D:00:7C:45:41:11:8F"]
-  }
-}]
